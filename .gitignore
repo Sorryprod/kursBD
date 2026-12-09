@@ -1,0 +1,13 @@
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+kurs.db
+*.db-shm
+*.db-wal
+.env
+backups/
+_hashes.txt
+_method.txt
+_check_demo.py
+_page.js
