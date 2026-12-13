@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Документы</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1c2430;
+      --muted: #526072;
+      --line: #d5dbe3;
+      --accent: #1f4e79;
+      --accent-text: #ffffff;
+      --danger: #8a1c1c;
+      --ok: #1d5c38;
+      --space: 8px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.45 "Segoe UI", sans-serif;
+    }
+    main {
+      max-width: 44rem;
+      margin: 0 auto;
+      padding: calc(var(--space) * 3) calc(var(--space) * 2) calc(var(--space) * 6);
+    }
+    h1 { font-size: 1.6rem; margin: 0 0 calc(var(--space) * 1); }
+    h2 { font-size: 1.15rem; margin: 0 0 calc(var(--space) * 1.5); }
+    p { margin: 0 0 calc(var(--space) * 1.5); }
+    .muted { color: var(--muted); }
+    section, article {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: calc(var(--space) * 2);
+      margin-top: calc(var(--space) * 2);
+    }
+    form { display: grid; gap: calc(var(--space) * 1.5); }
+    label { display: grid; gap: 4px; font-weight: 600; }
+    input, select, button, a.button {
+      font: inherit;
+      border-radius: 6px;
+    }
+    input, select {
+      border: 1px solid var(--line);
+      padding: 8px 10px;
+      background: #fff;
+      color: var(--text);
+    }
+    button, a.button {
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: var(--accent-text);
+      padding: 8px 14px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    button.secondary, a.button.secondary {
+      background: #fff;
+      color: var(--accent);
+    }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: calc(var(--space) * 1); align-items: center; }
+    .status { min-height: 1.4em; }
+    .status.error { color: var(--danger); }
+    .status.ok { color: var(--ok); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+      font-family: Consolas, monospace;
+      background: #f7f7f7;
+      padding: 12px;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Документы</h1>
+    <p class="muted">Загрузка PDF, текст страниц сохраняется в базе. Роль документа подбирается по ключевым словам.</p>
+    <p id="global-status" class="status" role="status"></p>
+
+    <section id="login-box">
+      <h2>Вход</h2>
+      <form id="login-form">
+        <label>Логин
+          <input name="login" autocomplete="username" required maxlength="50">
+        </label>
+        <label>Пароль
+          <input name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button type="submit">Войти</button>
+      </form>
+      <p class="muted">Демо: admin / admin, ivanov / ivanov, petrova / petrova.</p>
+    </section>
+
+    <div id="work" hidden>
+      <section>
+        <div class="row">
+          <p id="hello"></p>
+          <button type="button" class="secondary" id="logout">Выйти</button>
+        </div>
+        <form id="password-form">
+          <h3>Смена пароля</h3>
+          <label>Старый пароль <input name="old_password" type="password" required></label>
+          <label>Новый пароль <input name="new_password" type="password" required minlength="4"></label>
+          <button type="submit" class="secondary">Сменить</button>
+        </form>
+        <p id="password-status" class="status" role="status"></p>
+      </section>
+
+      <section>
+        <h2>Загрузка PDF</h2>
+        <form id="upload-form">
+          <label>Файл
+            <input name="file" type="file" accept=".pdf,application/pdf" required>
+          </label>
+          <button type="submit">Разобрать и сохранить</button>
+        </form>
+        <p id="upload-status" class="status" role="status"></p>
+      </section>
+
+      <section>
+        <h2>Список</h2>
+        <form id="filter-form" class="row">
+          <label>Поиск <input name="q" type="search"></label>
+          <label>Статус
+            <select name="status">
+              <option value="">все</option>
+              <option value="done">готово</option>
+              <option value="error">ошибка</option>
+              <option value="processing">обрабатывается</option>
+            </select>
+          </label>
+          <label>Сортировка
+            <select name="sort">
+              <option value="-uploaded_at">сначала новые</option>
+              <option value="uploaded_at">сначала старые</option>
+              <option value="title">по названию</option>
+              <option value="status">по статусу</option>
+            </select>
+          </label>
+          <button type="submit" class="secondary">Показать</button>
+        </form>
+        <div id="doc-list"></div>
+        <p class="row">
+          <button type="button" class="secondary" id="page-prev">Назад</button>
+          <span id="page-label"></span>
+          <button type="button" class="secondary" id="page-next">Дальше</button>
+        </p>
+      </section>
+
+      <section id="reports-box" hidden>
+        <h2>Отчёты</h2>
+        <form id="report-form">
+          <label>Отчёт
+            <select name="code">
+              <option value="registry">Реестр за период</option>
+              <option value="by_kind">По видам</option>
+              <option value="employees">Сотрудники</option>
+              <option value="counterparties">Контрагенты</option>
+              <option value="pages">Страницы</option>
+            </select>
+          </label>
+          <label>С даты <input name="date_from" type="date" value="2026-01-01" required></label>
+          <label>По дату <input name="date_to" type="date" value="2026-12-31" required></label>
+          <label>Порог для группировок <input name="min_count" type="number" min="1" value="1"></label>
+          <div class="row">
+            <button type="submit" data-format="csv">Скачать CSV</button>
+            <button type="submit" class="secondary" data-format="pdf">Скачать PDF</button>
+          </div>
+        </form>
+        <p id="report-status" class="status" role="status"></p>
+      </section>
+
+      <section id="import-box" hidden>
+        <h2>Импорт контрагентов</h2>
+        <p class="muted">CSV со столбцами name и inn. Неверные строки не записываются, в ответе список причин.</p>
+        <form id="import-form">
+          <label>Файл <input name="file" type="file" accept=".csv,text/csv" required></label>
+          <button type="submit" class="secondary">Загрузить</button>
+        </form>
+        <p id="import-status" class="status" role="status"></p>
+      </section>
+
+      <article id="viewer" hidden>
+        <h2 id="viewer-title"></h2>
+        <p id="viewer-meta" class="muted"></p>
+        <p class="row">
+          <a id="download" class="button secondary" href="#">Скачать .md</a>
+        </p>
+        <pre id="viewer-text"></pre>
+      </article>
+
+      <section id="admin" hidden>
+        <h2>Администратор</h2>
+
+        <form id="role-form">
+          <h3>Новая роль</h3>
+          <label>Название
+            <input name="name" required maxlength="50">
+          </label>
+          <label>Описание
+            <input name="description" required>
+          </label>
+          <label>Ключевые слова через запятую
+            <input name="keywords" placeholder="счёт, акт">
+          </label>
+          <button type="submit">Создать роль</button>
+        </form>
+        <p id="role-status" class="status" role="status"></p>
+
+        <form id="user-form">
+          <h3>Новый пользователь</h3>
+          <label>Логин
+            <input name="login" required maxlength="50">
+          </label>
+          <label>Пароль
+            <input name="password" type="password" required>
+          </label>
+          <label>ФИО
+            <input name="full_name" required maxlength="100">
+          </label>
+          <label>Роль полномочий
+            <select name="operation_role_id" required></select>
+          </label>
+          <label>Предметная роль
+            <select name="domain_role_id"></select>
+          </label>
+          <label>Подразделение
+            <select name="department_id" required></select>
+          </label>
+          <label>Должность
+            <input name="position" required maxlength="100">
+          </label>
+          <button type="submit">Создать пользователя</button>
+        </form>
+        <p id="user-status" class="status" role="status"></p>
+
+        <form id="assign-form">
+          <h3>Назначить роль документу</h3>
+          <label>Документ
+            <select name="document_id" required></select>
+          </label>
+          <label>Роль
+            <select name="role_id" required></select>
+          </label>
+          <button type="submit">Назначить</button>
+        </form>
+        <p id="assign-status" class="status" role="status"></p>
+        <h3>Блокировка</h3>
+        <div id="user-lock"></div>
+        <p id="lock-status" class="status" role="status"></p>
+        <h3>Резервная копия</h3>
+        <button type="button" id="backup-now">Сделать копию</button>
+        <p id="backup-status" class="status" role="status"></p>
+        <div id="backup-list"></div>
+      </section>
+    </div>
+  </main>
+  <noscript>Для этой страницы нужен JavaScript.</noscript>
+  <script>
+    const loginBox = document.querySelector("#login-box");
+    const work = document.querySelector("#work");
+    const adminBox = document.querySelector("#admin");
+    const reportsBox = document.querySelector("#reports-box");
+    const importBox = document.querySelector("#import-box");
+    const uploadBox = document.querySelector("#upload-form").closest("section");
+    const globalStatus = document.querySelector("#global-status");
+    let page = 1;
+    let pageCount = 1;
+    const statusNames = {
+      uploaded: "загружен",
+      processing: "обрабатывается",
+      done: "готово",
+      error: "ошибка"
+    };
+
+    function setStatus(node, text, kind) {
+      node.textContent = text || "";
+      node.className = "status" + (kind ? " " + kind : "");
+    }
+
+    function errorText(payload) {
+      if (!payload) return "Ошибка запроса";
+      if (typeof payload.detail === "string") return payload.detail;
+      return "Проверьте поля формы";
+    }
+
+    async function api(path, options) {
+      const response = await fetch(path, options || {});
+      const text = await response.text();
+      let payload = null;
+      if (text) {
+        try { payload = JSON.parse(text); } catch (e) { payload = { detail: text }; }
+      }
+      if (!response.ok) {
+        const error = new Error(errorText(payload));
+        error.status = response.status;
+        throw error;
+      }
+      return payload;
+    }
+
+    function roleLine(roles) {
+      if (!roles.length) return "роли нет";
+      return roles.map(function (role) {
+        return role.name + " (" + (role.source === "manual" ? "вручную" : "авто") + ")";
+      }).join(", ");
+    }
+
+    async function loadMe() {
+      const me = await api("/api/me");
+      showApp(me);
+    }
+
+    function showApp(me) {
+      loginBox.hidden = true;
+      work.hidden = false;
+      const names = me.roles.map(function (role) { return role.name; }).join(", ");
+      document.querySelector("#hello").textContent = me.full_name + ". Роли: " + names;
+      const rights = me.permissions || {};
+      adminBox.hidden = !me.is_admin;
+      reportsBox.hidden = !rights.can_report;
+      importBox.hidden = !rights.can_edit;
+      uploadBox.hidden = !rights.can_upload;
+      setStatus(globalStatus, "", "");
+      refreshDocuments().catch(function (error) {
+        setStatus(globalStatus, error.message, "error");
+      });
+      if (me.is_admin) {
+        refreshRoles().catch(function (error) {
+          setStatus(globalStatus, error.message, "error");
+        });
+        refreshUsers().catch(function (error) {
+          setStatus(globalStatus, error.message, "error");
+        });
+        refreshBackups().catch(function (error) {
+          setStatus(globalStatus, error.message, "error");
+        });
+      }
+    }
+
+    function showLogin() {
+      loginBox.hidden = false;
+      work.hidden = true;
+      adminBox.hidden = true;
+    }
+
+    function listQuery() {
+      const data = new FormData(document.querySelector("#filter-form"));
+      const params = new URLSearchParams();
+      params.set("page", String(page));
+      params.set("page_size", "20");
+      params.set("sort", data.get("sort") || "-uploaded_at");
+      if (data.get("q")) params.set("q", data.get("q"));
+      if (data.get("status")) params.set("status", data.get("status"));
+      return params.toString();
+    }
+
+    async function refreshDocuments() {
+      const payload = await api("/api/documents?" + listQuery());
+      const docs = payload.items;
+      pageCount = Math.max(1, Math.ceil(payload.total / payload.page_size));
+      document.querySelector("#page-label").textContent =
+        "Страница " + payload.page + " из " + pageCount + ", всего " + payload.total;
+      const host = document.querySelector("#doc-list");
+      host.replaceChildren();
+      if (!docs.length) {
+        const empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "Документов пока нет.";
+        host.appendChild(empty);
+      } else {
+        const table = document.createElement("table");
+        const head = document.createElement("tr");
+        ["Файл", "Статус", "Кто загрузил", "Роли", ""].forEach(function (title) {
+          const cell = document.createElement("th");
+          cell.textContent = title;
+          head.appendChild(cell);
+        });
+        table.appendChild(head);
+        docs.forEach(function (doc) {
+          const row = document.createElement("tr");
+          [doc.file_name, statusNames[doc.status] || doc.status, doc.uploaded_by, roleLine(doc.roles)].forEach(function (value) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+          });
+          const action = document.createElement("td");
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "secondary";
+          button.textContent = "Открыть";
+          button.addEventListener("click", function () { openDocument(doc.id); });
+          action.appendChild(button);
+          row.appendChild(action);
+          table.appendChild(row);
+        });
+        host.appendChild(table);
+      }
+      fillDocumentSelect(docs);
+    }
+
+    function fillDocumentSelect(docs) {
+      const select = document.querySelector("#assign-form select[name=document_id]");
+      select.replaceChildren();
+      docs.forEach(function (doc) {
+        const option = document.createElement("option");
+        option.value = String(doc.id);
+        option.textContent = doc.file_name;
+        select.appendChild(option);
+      });
+    }
+
+    async function refreshRoles() {
+      const lookups = await api("/api/lookups");
+      const roles = lookups.roles;
+      const operationSelect = document.querySelector("#user-form select[name=operation_role_id]");
+      const domainSelect = document.querySelector("#user-form select[name=domain_role_id]");
+      const assignSelect = document.querySelector("#assign-form select[name=role_id]");
+      operationSelect.replaceChildren();
+      domainSelect.replaceChildren();
+      const empty = document.createElement("option");
+      empty.value = "";
+      empty.textContent = "без предметной роли";
+      domainSelect.appendChild(empty);
+      assignSelect.replaceChildren();
+      roles.forEach(function (role) {
+        const option = document.createElement("option");
+        option.value = String(role.id);
+        option.textContent = role.name;
+        if (!role.keywords) operationSelect.appendChild(option.cloneNode(true));
+        if (role.keywords) {
+          domainSelect.appendChild(option.cloneNode(true));
+          assignSelect.appendChild(option);
+        }
+      });
+      const departmentSelect = document.querySelector("#user-form select[name=department_id]");
+      departmentSelect.replaceChildren();
+      lookups.departments.forEach(function (item) {
+        const option = document.createElement("option");
+        option.value = String(item.id);
+        option.textContent = item.name;
+        departmentSelect.appendChild(option);
+      });
+    }
+
+    async function openDocument(id) {
+      const doc = await api("/api/documents/" + id);
+      const viewer = document.querySelector("#viewer");
+      viewer.hidden = false;
+      document.querySelector("#viewer-title").textContent = doc.file_name;
+      document.querySelector("#viewer-meta").textContent =
+        (statusNames[doc.status] || doc.status) + ". " + roleLine(doc.roles);
+      document.querySelector("#viewer-text").textContent = doc.markdown || "(текста нет)";
+      const link = document.querySelector("#download");
+      link.href = "/api/documents/" + id + "/markdown";
+      viewer.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    document.querySelector("#login-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const data = new FormData(event.target);
+      setStatus(globalStatus, "Вхожу…", "");
+      try {
+        const me = await api("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            login: data.get("login"),
+            password: data.get("password")
+          })
+        });
+        event.target.reset();
+        showApp(me);
+      } catch (error) {
+        setStatus(globalStatus, error.message, "error");
+      }
+    });
+
+    document.querySelector("#logout").addEventListener("click", async function () {
+      await api("/api/logout", { method: "POST" });
+      showLogin();
+      setStatus(globalStatus, "Вы вышли", "ok");
+    });
+
+    document.querySelector("#upload-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const status = document.querySelector("#upload-status");
+      setStatus(status, "Читаю PDF…", "");
+      try {
+        const doc = await api("/api/documents", { method: "POST", body: new FormData(event.target) });
+        event.target.reset();
+        const names = doc.roles.map(function (role) { return role.name; });
+        const note = names.length ? "Роли: " + names.join(", ") : "Ключи не совпали, роль может назначить админ";
+        setStatus(status, "Сохранено. " + note, "ok");
+        await refreshDocuments();
+        await openDocument(doc.id);
+      } catch (error) {
+        setStatus(status, error.message, "error");
+        await refreshDocuments();
+      }
+    });
+
+    document.querySelector("#role-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const status = document.querySelector("#role-status");
+      const data = new FormData(event.target);
+      try {
+        await api("/api/roles", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: data.get("name"),
+            description: data.get("description"),
+            keywords: data.get("keywords") || ""
+          })
+        });
+        event.target.reset();
+        setStatus(status, "Роль создана", "ok");
+        await refreshRoles();
+      } catch (error) {
+        setStatus(status, error.message, "error");
+      }
+    });
+
+    document.querySelector("#user-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const status = document.querySelector("#user-status");
+      const data = new FormData(event.target);
+      try {
+        const created = await api("/api/users", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            login: data.get("login"),
+            password: data.get("password"),
+            full_name: data.get("full_name"),
+            operation_role_id: Number(data.get("operation_role_id")),
+            domain_role_id: data.get("domain_role_id") ? Number(data.get("domain_role_id")) : null,
+            department_id: Number(data.get("department_id")),
+            position: data.get("position")
+          })
+        });
+        event.target.reset();
+        setStatus(status, "Пользователь " + created.login + " создан", "ok");
+      } catch (error) {
+        setStatus(status, error.message, "error");
+      }
+    });
+
+    document.querySelector("#assign-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const status = document.querySelector("#assign-status");
+      const data = new FormData(event.target);
+      const documentId = data.get("document_id");
+      try {
+        await api("/api/documents/" + documentId + "/roles", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role_id: Number(data.get("role_id")) })
+        });
+        setStatus(status, "Роль назначена", "ok");
+        await refreshDocuments();
+      } catch (error) {
+        setStatus(status, error.message, "error");
+      }
+    });
+
+    async function refreshUsers() {
+      const users = await api("/api/users");
+      const host = document.querySelector("#user-lock");
+      host.replaceChildren();
+      users.forEach(function (user) {
+        const row = document.createElement("p");
+        row.textContent = user.full_name + " (" + user.login + ")" + (user.is_locked ? ", заблокирован" : "");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "secondary";
+        button.textContent = user.is_locked ? "Разблокировать" : "Заблокировать";
+        button.addEventListener("click", async function () {
+          try {
+            await api("/api/users/" + user.id + "/lock", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ locked: !user.is_locked })
+            });
+            setStatus(document.querySelector("#lock-status"), "Сохранено", "ok");
+            await refreshUsers();
+          } catch (error) {
+            setStatus(document.querySelector("#lock-status"), error.message, "error");
+          }
+        });
+        row.appendChild(button);
+        host.appendChild(row);
+      });
+    }
+
+    async function refreshBackups() {
+      const rows = await api("/api/backups");
+      const host = document.querySelector("#backup-list");
+      host.replaceChildren();
+      rows.forEach(function (row) {
+        const line = document.createElement("p");
+        line.textContent = row.started_at + " " + (row.ok ? "успех" : "ошибка") + " " + row.file_name + " " + row.message;
+        host.appendChild(line);
+      });
+    }
+
+    document.querySelector("#filter-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      page = 1;
+      refreshDocuments().catch(function (error) {
+        setStatus(globalStatus, error.message, "error");
+      });
+    });
+
+    document.querySelector("#page-prev").addEventListener("click", function () {
+      if (page > 1) {
+        page -= 1;
+        refreshDocuments();
+      }
+    });
+
+    document.querySelector("#page-next").addEventListener("click", function () {
+      if (page < pageCount) {
+        page += 1;
+        refreshDocuments();
+      }
+    });
+
+    document.querySelector("#password-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const status = document.querySelector("#password-status");
+      const data = new FormData(event.target);
+      try {
+        await api("/api/password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            old_password: data.get("old_password"),
+            new_password: data.get("new_password")
+          })
+        });
+        event.target.reset();
+        setStatus(status, "Пароль изменён", "ok");
+      } catch (error) {
+        setStatus(status, error.message, "error");
+      }
+    });
+
+    document.querySelector("#report-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const status = document.querySelector("#report-status");
+      const data = new FormData(event.target);
+      const format = event.submitter ? event.submitter.dataset.format : "csv";
+      const params = new URLSearchParams();
+      params.set("date_from", data.get("date_from"));
+      params.set("date_to", data.get("date_to"));
+      params.set("min_count", data.get("min_count") || "1");
+      params.set("file_format", format);
+      setStatus(status, "Собираю отчёт…", "");
+      try {
+        const response = await fetch("/api/reports/" + data.get("code") + "?" + params.toString());
+        if (!response.ok) {
+          const payload = await response.json();
+          throw new Error(errorText(payload));
+        }
+        const blob = await response.blob();
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = data.get("code") + "." + format;
+        link.click();
+        setStatus(status, "Файл скачан", "ok");
+      } catch (error) {
+        setStatus(status, error.message, "error");
+      }
+    });
+
+    document.querySelector("#import-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const status = document.querySelector("#import-status");
+      try {
+        const result = await api("/api/import/counterparties", { method: "POST", body: new FormData(event.target) });
+        const reasons = result.rejected.map(function (item) {
+          return (item.line ? "строка " + item.line + ": " : "") + item.reason;
+        }).join("; ");
+        setStatus(status, "Записано " + result.created + ". Отклонено: " + (reasons || "нет"), result.rejected.length ? "error" : "ok");
+        event.target.reset();
+      } catch (error) {
+        setStatus(status, error.message, "error");
+      }
+    });
+
+    document.querySelector("#backup-now").addEventListener("click", async function () {
+      const status = document.querySelector("#backup-status");
+      setStatus(status, "Делаю копию…", "");
+      try {
+        const result = await api("/api/backup", { method: "POST" });
+        setStatus(status, result.message, result.ok ? "ok" : "error");
+        await refreshBackups();
+      } catch (error) {
+        setStatus(status, error.message, "error");
+      }
+    });
+
+    loadMe().catch(function (error) {
+      if (error.status === 401) {
+        showLogin();
+        return;
+      }
+      setStatus(globalStatus, error.message, "error");
+    });
+  </script>
+</body>
+</html>
