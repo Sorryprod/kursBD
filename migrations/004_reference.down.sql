@@ -1,0 +1,9 @@
+DELETE FROM tag;
+DELETE FROM document_kind;
+DELETE FROM counterparty;
+DELETE FROM project;
+DELETE FROM employee;
+DELETE FROM department;
+DELETE FROM user_role;
+DELETE FROM app_user;
+DELETE FROM role;
