@@ -1,14 +1,19 @@
+# окружение и кеш
 .venv/
-node_modules/
 __pycache__/
 *.pyc
-kurs.db
+node_modules/
+
+# секреты и локальная база
+.env
+*.db
 *.db-shm
 *.db-wal
-.env
+
+# копии базы, черновики проверок, файлы блокировки Word
 backups/
+~$*
 _hashes.txt
 _method.txt
 _check_demo.py
 _page.js
-КОНТЕКСТ.md
