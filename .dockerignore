@@ -1,0 +1,7 @@
+.venv
+**/__pycache__
+backups
+docx_build/node_modules
+.git
+*.md
+.env
