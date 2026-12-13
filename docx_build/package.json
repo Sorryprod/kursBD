@@ -1,0 +1,8 @@
+{
+  "name": "kurs-docx-build",
+  "private": true,
+  "dependencies": {
+    "@electric-sql/pglite": "0.2.17",
+    "@resvg/resvg-js": "2.6.2"
+  }
+}
