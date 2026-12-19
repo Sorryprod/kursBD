@@ -46,7 +46,8 @@ from app.pdf_text import extract_pages
 from app.reports import REPORTS, department_count, parse_period, query_report, to_csv, to_pdf
 
 INDEX = Path(__file__).resolve().parent / "static" / "index.html"
-MAX_PDF_BYTES = 15 * 1024 * 1024
+MAX_FILE_BYTES = 20 * 1024 * 1024
+ALLOWED_EXTENSIONS = {".pdf": "pdf", ".dwg": "dwg", ".dxf": "dxf"}
 SORTS = {
     "uploaded_at": "uploaded_at",
     "-uploaded_at": "-uploaded_at",
@@ -325,7 +326,7 @@ async def download_markdown(document_id: int, auth: tuple[AppUser, dict] = Depen
 
 
 @app.post("/api/documents")
-async def upload_pdf(
+async def upload_document(
     file: UploadFile = File(),
     project_id: int | None = Form(default=None),
     counterparty_id: int | None = Form(default=None),
@@ -334,19 +335,21 @@ async def upload_pdf(
 ) -> dict:
     user, _perms = auth
     name = Path(file.filename or "").name
-    if not name.lower().endswith(".pdf"):
-        raise HTTPException(status_code=400, detail="Нужен файл PDF")
+    ext = Path(name).suffix.lower()
+    file_type = ALLOWED_EXTENSIONS.get(ext)
+    if not file_type:
+        raise HTTPException(status_code=400, detail="Нужен файл PDF, DWG или DXF")
     data = await file.read()
     if not data:
         raise HTTPException(status_code=400, detail="Пустой файл")
-    if len(data) > MAX_PDF_BYTES:
-        raise HTTPException(status_code=400, detail="Файл больше 15 МБ")
+    if len(data) > MAX_FILE_BYTES:
+        raise HTTPException(status_code=400, detail="Файл больше 20 МБ")
     employee = await employee_of(user)
     now = datetime.now()
     doc = await Document.create(
         title=Path(name).stem[:255],
         file_name=name,
-        file_type="pdf",
+        file_type=file_type,
         status="processing",
         project_id=project_id,
         counterparty_id=counterparty_id,
@@ -356,7 +359,7 @@ async def upload_pdf(
         updated_at=now,
     )
     try:
-        pages = await asyncio.to_thread(extract_pages, data)
+        pages = await asyncio.to_thread(extract_pages, data, name)
         async with in_transaction():
             for page_row in pages:
                 await DocumentPage.create(document=doc, **page_row)
@@ -366,7 +369,7 @@ async def upload_pdf(
     except Exception as exc:
         doc.status = "error"
         await doc.save()
-        raise HTTPException(status_code=400, detail=str(exc) or "Не удалось прочитать PDF") from exc
+        raise HTTPException(status_code=400, detail=str(exc) or "Не удалось разобрать файл") from exc
     return await document_dict(doc, with_markdown=True)
 
 

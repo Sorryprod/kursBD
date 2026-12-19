@@ -90,7 +90,7 @@
 <body>
   <main>
     <h1>Документы</h1>
-    <p class="muted">Загрузка PDF, текст страниц сохраняется в базе. Роль документа подбирается по ключевым словам.</p>
+    <p class="muted">Загрузка PDF, DWG или DXF. Текст и векторы разбираются кодом, сканы и чертежи-картинки — через ИИ (Ollama или HuggingFace). Роли документа подбираются по ключевым словам.</p>
     <p id="global-status" class="status" role="status"></p>
 
     <section id="login-box">
@@ -123,10 +123,10 @@
       </section>
 
       <section>
-        <h2>Загрузка PDF</h2>
+        <h2>Загрузка документа</h2>
         <form id="upload-form">
           <label>Файл
-            <input name="file" type="file" accept=".pdf,application/pdf" required>
+            <input name="file" type="file" accept=".pdf,.dwg,.dxf,application/pdf" required>
           </label>
           <button type="submit">Разобрать и сохранить</button>
         </form>
@@ -501,7 +501,7 @@
     document.querySelector("#upload-form").addEventListener("submit", async function (event) {
       event.preventDefault();
       const status = document.querySelector("#upload-status");
-      setStatus(status, "Читаю PDF…", "");
+      setStatus(status, "Читаю файл…", "");
       try {
         const doc = await api("/api/documents", { method: "POST", body: new FormData(event.target) });
         event.target.reset();

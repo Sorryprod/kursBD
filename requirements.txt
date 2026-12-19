@@ -2,7 +2,9 @@ fastapi==0.162.2
 uvicorn==0.54.0
 tortoise-orm==1.1.9
 aiosqlite==0.22.1
-pypdf==7.0.0
+pymupdf==2.3
+ezdxf==1.4.5
+httpx==0.29.0
 python-multipart==0.0.33
 asyncpg==0.32.0
 bcrypt==5.0.0
